@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b12">
+<title>CIRCUIT AI Assistant</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#080b12;
+ color:#eaf3ff;
+ font-family:Arial,sans-serif;
+ text-align:center;
+ padding:25px 18px;
+}
+h1{
+ color:#39aaff;
+ letter-spacing:6px;
+ font-size:34px;
+ margin-top:35px;
+}
+.subtitle{color:#9baec5;letter-spacing:2px}
+.panel{
+ background:#111b29;
+ border:1px solid #28445f;
+ border-radius:20px;
+ padding:24px;
+ margin:25px auto;
+ max-width:440px;
+}
+.orb{
+ width:130px;height:130px;
+ border:2px solid #39aaff;
+ border-radius:50%;
+ margin:25px auto;
+ display:grid;
+ place-items:center;
+ font-size:48px;
+ color:#39aaff;
+ box-shadow:0 0 30px #168de744;
+}
+button{
+ width:100%;
+ padding:15px;
+ margin:8px 0;
+ border:0;
+ border-radius:12px;
+ background:#39aaff;
+ color:#06111c;
+ font-weight:bold;
+ font-size:16px;
+}
+.secondary{background:#24364b;color:white}
+#status,#heard,#sample{
+ padding:12px;
+ color:#9ed7ff;
+ overflow-wrap:anywhere;
+}
+.small{font-size:12px;color:#91a0b4;line-height:1.5}
+</style>
+</head>
+
+<body>
+
+<h1>CIRCUIT</h1>
+<p class="subtitle">PERSONAL AI VOICE ASSISTANT</p>
+
+<div class="panel">
+ <div class="orb">◉</div>
+ <h3>VOICE SYSTEM</h3>
+ <div id="status">System offline</div>
+ <div id="heard">Waiting for your voice...</div>
+
+ <button onclick="start()">ACTIVATE CIRCUIT</button>
+ <button class="secondary" onclick="stop()">STOP LISTENING</button>
+
+ <p class="small">Wake phrase: Hey Jarvis</p>
+</div>
+
+<div class="panel">
+ <h3>MICROPHONE TEST</h3>
+ <p class="small">Check microphone permission on your device.</p>
+ <button class="secondary" onclick="testMic()">TEST MICROPHONE</button>
+ <div id="sample">Not tested</div>
+</div>
+
+<div class="panel">
+ <h3>SYSTEM INFORMATION</h3>
+ <p>Assistant: CIRCUIT</p>
+ <p>Version: 0.1</p>
+ <p>Platform: Mobile Web</p>
+ <p class="small">
+ Voice recognition is experimental.
+ This prototype does not provide secure
+ owner-only biometric authentication.
+ </p>
+</div>
+
+<script>
+let recognition=null;
+let active=false;
+
+function start(){
+
+ const SR=window.SpeechRecognition ||
+          window.webkitSpeechRecognition;
+
+ if(!SR){
+  document.getElementById("status").textContent=
+  "Speech recognition unavailable. Try Chrome.";
+  return;
+ }
+
+ recognition=new SR();
+ recognition.lang="en-IN";
+ recognition.continuous=true;
+ recognition.interimResults=true;
+
+ recognition.onstart=()=>{
+  active=true;
+  document.getElementById("status").textContent=
+  "CIRCUIT LISTENING...";
+ };
+
+ recognition.onresult=(event)=>{
+  let text="";
+  for(let i=event.resultIndex;
+      i<event.results.length;i++){
+   text+=event.results[i][0].transcript;
+  }
+
+  document.getElementById("heard").textContent=text;
+
+  if(/hey jarvis/i.test(text)){
+   document.getElementById("status").textContent=
+   "JARVIS ACTIVATED";
+  }
+ };
+
+ recognition.onerror=(event)=>{
+  document.getElementById("status").textContent=
+  "Error: "+event.error;
+ };
+
+ recognition.onend=()=>{
+  if(active){
+   try{recognition.start();}catch(e){}
+  }
+ };
+
+ try{recognition.start();}
+ catch(e){
+  document.getElementById("status").textContent=
+  "Unable to start. Try again.";
+ }
+}
+
+function stop(){
+ active=false;
+ if(recognition)recognition.stop();
+ document.getElementById("status").textContent=
+ "SYSTEM STOPPED";
+}
+
+async function testMic(){
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia(
+   {audio:true}
+  );
+  document.getElementById("sample").textContent=
+  "MICROPHONE ACCESS SUCCESSFUL!";
+  stream.getTracks().forEach(track=>track.stop());
+ }catch(error){
+  document.getElementById("sample").textContent=
+  "Microphone error: "+error.message;
+ }
+}
+</script>
+
+</body>
+</html>
